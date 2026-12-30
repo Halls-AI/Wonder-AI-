@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wonder$ — AI News & Marketplace | ©Halls AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #020617; color: #e2e8f0; }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .live-dot { animation: pulse-dot 1.5s infinite; }
+    .card-hover { transition: all 0.2s ease; }
+    .card-hover:hover { transform: translateY(-3px); border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 10px 25px -10px rgba(16, 185, 129, 0.15); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Status Bar -->
+  <div class="bg-slate-950 border-b border-slate-800/80 text-xs">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 font-mono-tech text-emerald-400">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+        <span>LIVE FEED ACTIVE</span>
+        <span class="text-slate-600">|</span>
+        <span id="last-updated" class="text-slate-400">Menghubungkan ke RSS...</span>
+      </div>
+      <div class="flex items-center gap-4 text-slate-400 font-mono-tech">
+        <span>POWERED BY <strong class="text-cyan-400">©Halls AI</strong></span>
+        <button onclick="fetchAllNews()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">
+          ↻ Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header & Main Navigation -->
+  <header class="border-b border-slate-800/70 bg-slate-950/60 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+            Wonder<span class="text-emerald-400">$</span> <span class="text-cyan-400">Hub</span>
+          </h1>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Automated News & Digital Marketplace — oleh <span class="text-slate-200 font-semibold">©Halls AI</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher (News vs Marketplace) -->
+      <nav class="flex items-center gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="nav-news" onclick="switchSection('news')" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+          📰 Auto News
+        </button>
+        <button id="nav-market" onclick="switchSection('market')" class="px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+          🛒 Marketplace
+        </button>
+      </nav>
+
+      <!-- Search -->
+      <div class="w-full md:w-72">
+        <input id="search-input" type="text" placeholder="Cari berita, token, atau produk..." class="w-full px-4 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+
+    <!-- ================= SECTION 1: NEWS ================= -->
+    <section id="section-news">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div id="category-tabs" class="flex flex-wrap gap-2">
+          <button data-cat="all" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">Semua</button>
+          <button data-cat="kripto" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-600 transition cursor-pointer">Kripto &amp; Airdrop</button>
+          <button data-cat="ai" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-600 transition cursor-pointer">AI &amp; Teknologi</button>
+        </div>
+        <div id="news-count" class="text-xs font-mono-tech text-slate-400">Memuat artikel...</div>
+      </div>
+
+      <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="empty-news" class="hidden text-center py-16 text-slate-400">
+        <p class="text-lg font-semibold text-slate-300">Tidak ada berita yang cocok.</p>
+        <p class="text-sm mt-1">Coba kata kunci lain atau pilih kategori "Semua".</p>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 2: MARKETPLACE ================= -->
+    <section id="section-market" class="hidden">
+      <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Wonder$ <span class="text-cyan-400">Marketplace</span></h2>
+          <p class="text-sm text-slate-400 mt-1">Produk digital, skrip otomatisasi, tools AI &amp; akses VIP yang dikurasi oleh ©Halls AI.</p>
+        </div>
+        <span class="text-xs font-mono-tech text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
+          Instant Checkout • Otomatis via Link/Telegram
+        </span>
+      </div>
+
+      <div id="market-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="empty-market" class="hidden text-center py-16 text-slate-400">
+        <p class="text-lg font-semibold text-slate-300">Produk tidak ditemukan.</p>
+        <p class="text-sm mt-1">Coba kata kunci pencarian lain.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/70 py-6 mt-10">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>&copy; 2026 <strong class="text-slate-300">Wonder$ Hub</strong> — Dibangun &amp; diotomatisasi oleh <strong class="text-cyan-400">©Halls AI</strong>.</p>
+      <p class="font-mono-tech">GitHub Pages Ready • Auto-Fetch RSS • Static Marketplace</p>
+    </div>
+  </footer>
+
+  <script>
+    // ================== KONFIGURASI SUMBER BERITA ==================
+    const RSS_SOURCES = [
+      { name: 'Cointelegraph', category: 'kripto', url: 'https://cointelegraph.com/rss' },
+      { name: 'Decrypt', category: 'kripto', url: 'https://decrypt.co/feed' },
+      { name: 'TechCrunch AI', category: 'ai', url: 'https://techcrunch.com/category/artificial-intelligence/feed/' }
+    ];
+
+    const FALLBACK_NEWS = [
+      {
+        title: 'Wonder$ News Aktif — Menghubungkan ke Feed RSS Real-Time',
+        description: 'Artikel cadangan ditampilkan otomatis saat batas akses API rss2json tercapai. Klik Refresh beberapa saat lagi.',
+        link: '#', pubDate: new Date().toISOString(), source: '©Halls AI System', category: 'ai', thumbnail: ''
+      },
+      {
+        title: 'Radar Kripto & Airdrop: Pantau Pergerakan Pasar Secara Otomatis',
+        description: 'Gunakan tab filter dan pencarian cepat untuk menyaring peluang airdrop dan analisis sentimen Bullish/Bearish.',
+        link: '#', pubDate: new Date().toISOString(), source: 'Wonder$ Radar', category: 'kripto', thumbnail: ''
+      }
+    ];
+
+    // ================== KONFIGURASI PRODUK MARKETPLACE ==================
+    // Ganti buyLink dengan tautan Telegram, WhatsApp, Lynk.id, atau Gumroad Anda
+    const MARKET_PRODUCTS = [
+      {
+        id: 'p1',
+        name: 'Bot Radar Airdrop Telegram (Python)',
+        category: 'Script Otomatisasi',
+        price: 'Rp 149.000',
+        desc: 'Skrip Python siap jalan untuk menarik RSS kripto & mengirim alert airdrop otomatis ke Telegram tiap 15 menit.',
+        badge: 'Terlaris',
+        buyLink: 'https://t.me/username_anda'
+      },
+      {
+        id: 'p2',
+        name: 'Template Web Auto News + Marketplace',
+        category: 'Source Code',
+        price: 'Rp 99.000',
+        desc: 'Source code lengkap cyber-dark theme seperti Wonder$ Hub, siap deploy ke GitHub Pages atau Netlify gratis.',
+        badge: 'Siap Deploy',
+        buyLink: 'https://t.me/username_anda'
+      },
+      {
+        id: 'p3',
+        name: 'Akses VIP Sinyal & Kurasi AI (1 Bulan)',
+        category: 'Membership',
+        price: 'Rp 79.000/bln',
+        desc: 'Ringkasan berita harian + filter sentimen AI dan daftar testnet/airdrop terverifikasi langsung ke grup privat.',
+        badge: 'VIP',
+        buyLink: 'https://t.me/username_anda'
+      }
+    ];
+
+    let allArticles = [];
+    let currentCategory = 'all';
+    let currentSection = 'news';
+
+    // ================== NAVIGASI TAB UTAMA ==================
+    function switchSection(section) {
+      currentSection = section;
+      const isNews = section === 'news';
+      document.getElementById('section-news').classList.toggle('hidden', !isNews);
+      document.getElementById('section-market').classList.toggle('hidden', isNews);
+
+      const navNews = document.getElementById('nav-news');
+      const navMarket = document.getElementById('nav-market');
+      if (isNews) {
+        navNews.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer';
+        navMarket.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+      } else {
+        navMarket.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition cursor-pointer';
+        navNews.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+      }
+      renderAll();
+    }
+
+    // ================== SENTIMEN AI SEDERHANA ==================
+    function detectSentiment(text) {
+      const t = text.toLowerCase();
+      const bullish = ['surge', 'rally', 'bull', 'record', 'gain', 'launch', 'approve', 'adoption', 'breakout', 'up', 'rise', 'airdrop', 'profit'];
+      const bearish = ['crash', 'drop', 'bear', 'hack', 'exploit', 'ban', 'sec', 'lawsuit', 'plunge', 'fall', 'down', 'loss', 'scam'];
+      let score = 0;
+      bullish.forEach(w => { if (t.includes(w)) score++; });
+      bearish.forEach(w => { if (t.includes(w)) score--; });
+      if (score > 0) return { label: 'Bullish', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+      if (score < 0) return { label: 'Bearish', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' };
+      return { label: 'Netral', cls: 'bg-slate-800 text-slate-300 border-slate-700' };
+    }
+
+    function stripHtml(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html || '';
+      return tmp.textContent || tmp.innerText || '';
+    }
+
+    // ================== FETCH RSS OTOMATIS ==================
+    async function fetchAllNews() {
+      const statusEl = document.getElementById('last-updated');
+      statusEl.textContent = 'Memperbarui feed...';
+      try {
+        const requests = RSS_SOURCES.map(src =>
+          fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.url)}`)
+            .then(r => r.json())
+            .then(data => (data.items || []).map(item => ({
+              title: item.title,
+              description: stripHtml(item.description).slice(0, 150) + '...',
+              link: item.link,
+              pubDate: item.pubDate,
+              source: src.name,
+              category: src.category,
+              thumbnail: item.thumbnail || (item.enclosure && item.enclosure.link) || ''
+            })))
+            .catch(() => [])
+        );
+
+        const results = await Promise.all(requests);
+        const merged = results.flat().sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+        allArticles = merged.length > 0 ? merged : FALLBACK_NEWS;
+        statusEl.textContent = 'Update: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      } catch {
+        allArticles = FALLBACK_NEWS;
+        statusEl.textContent = 'Mode Cadangan';
+      }
+      renderNews();
+    }
+
+    // ================== RENDER BERITA ==================
+    function renderNews() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const filtered = allArticles.filter(a => {
+        const matchCat = currentCategory === 'all' || a.category === currentCategory;
+        const matchQ = a.title.toLowerCase().includes(q) || a.description.toLowerCase().includes(q) || a.source.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('news-count').textContent = `${filtered.length} artikel ditampilkan`;
+      const grid = document.getElementById('news-grid');
+      const empty = document.getElementById('empty-news');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(item => {
+        const s = detectSentiment(item.title + ' ' + item.description);
+        const dateStr = new Date(item.pubDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+        return `
+          <article class="card-hover flex flex-col bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+            ${item.thumbnail ? `<img src="${item.thumbnail}" alt="" class="w-full h-40 object-cover bg-slate-800" loading="lazy" onerror="this.style.display='none'">` : ''}
+            <div class="p-5 flex-1 flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-3 text-xs font-mono-tech">
+                <span class="text-cyan-400 font-semibold">${item.source}</span>
+                <span class="px-2 py-0.5 rounded-full border ${s.cls}">${s.label}</span>
+              </div>
+              <h3 class="text-base font-bold text-white leading-snug mb-2">
+                <a href="${item.link}" target="_blank" rel="noopener" class="hover:text-emerald-400 transition">${item.title}</a>
+              </h3>
+              <p class="text-xs text-slate-400 leading-relaxed flex-1">${item.description}</p>
+              <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
+                <span>${dateStr}</span>
+                <a href="${item.link}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline font-medium">Baca &rarr;</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ================== RENDER MARKETPLACE ==================
+    function renderMarket() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const filtered = MARKET_PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      );
+
+      const grid = document.getElementById('market-grid');
+      const empty = document.getElementById('empty-market');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(p => `
+        <div class="card-hover flex flex-col bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-mono-tech text-slate-400">${p.category}</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${p.badge}</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">${p.name}</h3>
+          <p class="text-sm text-slate-400 flex-1 mb-5">${p.desc}</p>
+          <div class="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+            <span class="text-lg font-extrabold text-emerald-400 font-mono-tech">${p.price}</span>
+            <a href="${p.buyLink}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+              Beli Sekarang
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      if (currentSection === 'news') renderNews();
+      else renderMarket();
+    }
+
+    // Event Listeners
+    document.getElementById('search-input').addEventListener('input', renderAll);
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-600 transition cursor-pointer';
+        });
+        btn.className = 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer';
+        currentCategory = btn.dataset.cat;
+        renderNews();
+      });
+    });
+
+    // Init & Auto-Refresh tiap 15 menit
+    fetchAllNews();
+    renderMarket();
+    setInterval(fetchAllNews, 15 * 60 * 1000);
+  </script>
+</body>
+</html>
